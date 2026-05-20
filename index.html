@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Termo - com Jogo da Velha</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 40px;
+            background-color: #cdb4db;
+            color: #2b2b2b;
+        }
+
+        #matriz {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .linha {
+            display: flex;
+            gap: 5px;
+        }
+
+        .letra {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 2px solid #ffc8dd;
+            background-color: transparent;
+            color: #2b2b2b;
+        }
+
+        .animar-giro {
+            animation: flip 0.5s ease forwards;
+        }
+
+        @keyframes flip {
+            0% { transform: scaleY(1); }
+
+            50% {
+                transform: scaleY(0);
+                background-color: var(--cor-fundo);
+                border-color: var(--cor-fundo);
+            }
+
+            100% {
+                transform: scaleY(1);
+                background-color: var(--cor-fundo);
+                border-color: var(--cor-fundo);
+            }
+        }
+
+        /* Botão lâmpada acima da matriz */
+        .btn-lampada {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s, filter 0.2s;
+            filter: drop-shadow(0 0 4px rgba(255, 220, 50, 0.3));
+        }
+
+        .btn-lampada:hover:not(:disabled) {
+            transform: scale(1.15);
+            filter: drop-shadow(0 0 10px rgba(255, 220, 50, 0.85));
+        }
+
+        .btn-lampada:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            filter: none;
+        }
+
+        .lampada-svg {
+            width: 48px;
+            height: 48px;
+        }
+
+        input {
+            padding: 14px 18px;
+            font-size: 20px;
+            width: 200px;
+            text-transform: uppercase;
+            text-align: center;
+            font-weight: bold;
+            background: #ffc8dd;
+            color: #2b2b2b;
+            border: 2px solid #ffafcc;
+            border-radius: 6px;
+        }
+
+        input::placeholder {
+            font-size: 15px;
+            font-weight: normal;
+            color: #a07090;
+            text-transform: none;
+        }
+
+        button {
+            padding: 10px 15px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            font-weight: bold;
+            margin: 5px;
+            border-radius: 4px;
+        }
+
+        .btn-tentar {
+            background-color: #a2d2ff;
+            color: #1f1f1f;
+            padding: 14px 20px;
+            font-size: 16px;
+        }
+
+        #mensagem-dica {
+            margin-top: 15px;
+            font-weight: bold;
+            color: #ffafcc;
+            min-height: 20px;
+        }
+
+        /* Modal overlay */
+        #modal-velha {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(205,180,219,0.95);
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        #modal-velha h3 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        #modal-velha p {
+            font-size: 14px;
+            color: #444;
+            margin-bottom: 15px;
+        }
+
+        #status-velha {
+            font-size: 15px;
+            font-weight: bold;
+            min-height: 22px;
+            margin-bottom: 12px;
+            color: #333;
+        }
+
+        /* Tabuleiro 3x3 */
+        #tabuleiro-velha {
+            display: grid;
+            grid-template-columns: repeat(3, 90px);
+            grid-template-rows: repeat(3, 90px);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .casa-velha {
+            width: 90px;
+            height: 90px;
+            background-color: #ffc8dd;
+            border: 2px solid #ffafcc;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 42px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s;
+        }
+
+        .casa-velha:hover:not(.ocupada) {
+            background-color: #ffafcc;
+        }
+
+        .casa-velha.ocupada {
+            cursor: default;
+        }
+
+        .casa-velha.x-mark {
+            color: #a2d2ff;
+        }
+
+        .casa-velha.o-mark {
+            color: #bde0fe;
+        }
+
+        .casa-velha.vitoria {
+            background-color: #a2d2ff;
+            border-color: #bde0fe;
+        }
+
+        .btn-reiniciar {
+            background-color: #ffafcc;
+            color: #222;
+            margin-top: 8px;
+        }
+
+        .btn-fechar {
+            background-color: #ffc8dd;
+            color: #222;
+            margin-top: 5px;
+        }
+
+        /* Botão Sobre Nós */
+        .btn-sobre {
+            background: linear-gradient(135deg, #ff85a1, #ffc8dd);
+            color: #2b2b2b;
+            border: 2px solid #ff6b8e;
+            border-radius: 20px;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            box-shadow: 0 3px 8px rgba(255,107,142,0.35);
+            transition: transform 0.15s, box-shadow 0.15s;
+            margin-left: 10px;
+        }
+
+        .btn-sobre:hover {
+            transform: scale(1.07);
+            box-shadow: 0 5px 14px rgba(255,107,142,0.55);
+        }
+
+        /* Modal Sobre Nós */
+        #modal-sobre {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(205,180,219,0.97);
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 20;
+            overflow-y: auto;
+            padding: 30px 0;
+            box-sizing: border-box;
+        }
+
+        #modal-sobre h2 {
+            font-size: 22px;
+            color: #2b2b2b;
+            margin-bottom: 24px;
+            letter-spacing: 1px;
+        }
+
+        .sobre-grid {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .sobre-card {
+            background: #fff0f6;
+            border: 2px solid #ffafcc;
+            border-radius: 16px;
+            padding: 24px 28px;
+            width: 210px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 4px 14px rgba(255,175,204,0.35);
+        }
+
+        .sobre-card h3 {
+            font-size: 16px;
+            font-weight: bold;
+            color: #c0306a;
+            margin: 0 0 12px 0;
+            text-align: center;
+        }
+
+        .sobre-foto {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #ffafcc;
+            margin-bottom: 16px;
+            background-color: #ffc8dd;
+        }
+
+        .sobre-info {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            text-align: left;
+            font-size: 13px;
+            color: #3a3a3a;
+            line-height: 1.9;
+            width: 100%;
+        }
+
+        .sobre-info li::before {
+            content: "✦ ";
+            color: #ff85a1;
+            font-size: 10px;
+        }
+
+        .sobre-info li strong {
+            color: #c0306a;
+        }
+
+        .btn-fechar-sobre {
+            margin-top: 30px;
+            background-color: #ff85a1;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 28px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(255,107,142,0.35);
+            transition: transform 0.15s;
+        }
+
+        .btn-fechar-sobre:hover {
+            transform: scale(1.06);
+        }
+    </style>
+</head>
+
+<body>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&display=swap" rel="stylesheet">
+<h1 style="
+    font-family: 'Playfair Display', serif;
+    font-size: 72px;
+    font-weight: 900;
+    letter-spacing: 18px;
+    margin: 0 0 24px 0;
+    color: #ff6b8e;
+    -webkit-text-fill-color: #ff6b8e;
+    text-shadow: none;
+    filter: drop-shadow(0 2px 8px rgba(255,107,142,0.35));
+    user-select: none;
+">TERMO</h1>
+
+<!-- Botão lâmpada acima da matriz -->
+<div id="area-dica-topo" style="display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:12px;">
+    <button class="btn-lampada" id="btn-dica" onclick="abrirVelha()" title="Pedir dica">
+        <svg class="lampada-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- brilho externo -->
+            <circle cx="32" cy="26" r="22" fill="#FFE566" opacity="0.18"/>
+            <!-- corpo da lâmpada -->
+            <ellipse cx="32" cy="25" rx="14" ry="14" fill="#FFD93D"/>
+            <!-- reflexo -->
+            <ellipse cx="27" cy="20" rx="4" ry="5" fill="#FFF176" opacity="0.55"/>
+            <!-- base da lâmpada (rosca) -->
+            <rect x="24" y="38" width="16" height="4" rx="2" fill="#E0A020"/>
+            <rect x="25" y="42" width="14" height="3" rx="1.5" fill="#C88A10"/>
+            <rect x="26" y="45" width="12" height="3" rx="1.5" fill="#B07808"/>
+            <!-- filamento -->
+            <polyline points="28,34 28,29 32,26 36,29 36,34" stroke="#B07808" stroke-width="1.5" stroke-linejoin="round" fill="none"/>
+            <!-- raios de luz -->
+            <line x1="32" y1="6" x2="32" y2="2" stroke="#FFD93D" stroke-width="2" stroke-linecap="round"/>
+            <line x1="46" y1="10" x2="49" y2="7" stroke="#FFD93D" stroke-width="2" stroke-linecap="round"/>
+            <line x1="52" y1="24" x2="56" y2="24" stroke="#FFD93D" stroke-width="2" stroke-linecap="round"/>
+            <line x1="46" y1="38" x2="49" y2="41" stroke="#FFD93D" stroke-width="2" stroke-linecap="round"/>
+            <line x1="18" y1="10" x2="15" y2="7" stroke="#FFD93D" stroke-width="2" stroke-linecap="round"/>
+            <line x1="12" y1="24" x2="8" y2="24" stroke="#FFD93D" stroke-width="2" stroke-linecap="round"/>
+            <line x1="18" y1="38" x2="15" y2="41" stroke="#FFD93D" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+    </button>
+    <button class="btn-sobre" onclick="abrirSobre()"> SOBRE NÓS</button>
+</div>
+
+<div id="matriz"></div>
+
+<div>
+    <input type="text" id="chute" maxlength="5" placeholder="escreva aqui" autofocus>
+
+    <button class="btn-tentar" onclick="fazerJogada()">
+        TENTAR
+    </button>
+</div>
+
+<div id="mensagem-dica"></div>
+
+
+<!-- Modal Sobre Nós -->
+<div id="modal-sobre">
+    <h2>SOBRE NÓS</h2>
+    <div class="sobre-grid">
+
+        <div class="sobre-card">
+            <h3>Laura Abreu</h3>
+            <img src="laura.jpeg" alt="Foto da Laura" class="sobre-foto" onerror="this.style.background='#ffc8dd';this.style.display='block'">
+            <ul class="sobre-info">
+                <li><strong>Nome:</strong> Laura</li>
+                <li><strong>Idade:</strong> 17 anos</li>
+                <li><strong>Curso:</strong> Ensino médio</li>
+                <li><strong>Hobbie:</strong> Ir no sítio e andar de carro</li>
+            </ul>
+        </div>
+
+        <div class="sobre-card">
+            <h3>Luiza Scarparo</h3>
+            <img src="luiza.jpeg" alt="Foto da Luiza" class="sobre-foto" onerror="this.style.background='#ffc8dd';this.style.display='block'">
+            <ul class="sobre-info">
+                <li><strong>Nome:</strong> Luiza</li>
+                <li><strong>Idade:</strong> 18 anos</li>
+                <li><strong>Curso:</strong> Análise e desenvolvimento de sistemas</li>
+                <li><strong>Hobbie:</strong> Ir na praia e escutar música</li>
+            </ul>
+        </div>
+
+    </div>
+    <button class="btn-fechar-sobre" onclick="fecharSobre()">Fechar</button>
+</div>
+
+<!-- Modal Jogo da Velha -->
+<div id="modal-velha">
+
+    <h3>Vença o jogo da velha para ganhar a dica!</h3>
+
+    <p>Você é o X. Vença a IA para desbloquear a dica.</p>
+
+    <div id="status-velha"></div>
+
+    <div id="tabuleiro-velha"></div>
+
+    <button onclick="iniciarVelha()" class="btn-reiniciar">
+        Jogar Novamente
+    </button>
+
+    <button onclick="fecharVelha()" class="btn-fechar">
+        Fechar
+    </button>
+
+</div>
+
+<script>
+
+
+function abrirSobre() {
+    document.getElementById("modal-sobre").style.display = "flex";
+}
+
+function fecharSobre() {
+    document.getElementById("modal-sobre").style.display = "none";
+}
+
+// ---- TERMO ----
+
+const palavraSecreta = "PIZZA";
+const maxTentativas = 6;
+
+let tentativaAtual = 0;
+let historicoChutes = [];
+let jogoEncerrado = false;
+
+const divMatriz = document.getElementById("matriz");
+
+for (let i = 0; i < maxTentativas; i++) {
+
+    let linha = document.createElement("div");
+
+    linha.className = "linha";
+
+    for (let j = 0; j < 5; j++) {
+
+        let celula = document.createElement("div");
+
+        celula.className = "letra";
+
+        celula.id = `celula-${i}-${j}`;
+
+        linha.appendChild(celula);
+    }
+
+    divMatriz.appendChild(linha);
+}
+
+document.getElementById("chute").addEventListener("keypress", function(event) {
+
+    if (event.key === "Enter") {
+
+        event.preventDefault();
+
+        fazerJogada();
+    }
+});
+
+function fazerJogada() {
+
+    if (jogoEncerrado) return;
+
+    const input = document.getElementById("chute");
+
+    const chute = input.value.toUpperCase();
+
+    if (chute.length !== 5) {
+
+        alert("Digite exatamente 5 letras!");
+
+        return;
+    }
+
+    if (tentativaAtual >= maxTentativas) {
+
+        alert("O jogo já acabou!");
+
+        return;
+    }
+
+    historicoChutes.push(chute);
+
+    let coresResultado = Array(5).fill("#ffc8dd");
+
+    let letrasRestantesSecreta = palavraSecreta.split("");
+
+    // Verdes
+    for (let i = 0; i < 5; i++) {
+
+        if (chute[i] === palavraSecreta[i]) {
+
+            coresResultado[i] = "#a2d2ff";
+
+            letrasRestantesSecreta[i] = null;
+        }
+    }
+
+    // Amarelos
+    for (let i = 0; i < 5; i++) {
+
+        if (coresResultado[i] === "#a2d2ff") continue;
+
+        let idx = letrasRestantesSecreta.indexOf(chute[i]);
+
+        if (idx !== -1) {
+
+            coresResultado[i] = "#bde0fe";
+
+            letrasRestantesSecreta[idx] = null;
+        }
+    }
+
+    let acertos = 0;
+
+    for (let i = 0; i < 5; i++) {
+
+        let celula =
+            document.getElementById(`celula-${tentativaAtual}-${i}`);
+
+        celula.innerText = chute[i];
+
+        if (coresResultado[i] === "#a2d2ff") {
+
+            acertos++;
+        }
+
+        celula.style.setProperty(
+            "--cor-fundo",
+            coresResultado[i]
+        );
+
+        setTimeout(() => {
+            celula.classList.add("animar-giro");
+        }, i * 200);
+    }
+
+    input.value = "";
+
+    input.focus();
+
+    tentativaAtual++;
+
+    setTimeout(() => {
+
+        if (acertos === 5) {
+
+            jogoEncerrado = true;
+
+            alert("Fantástico! Você acertou.");
+
+        } else if (tentativaAtual === maxTentativas) {
+
+            jogoEncerrado = true;
+
+            alert("Fim de jogo! A palavra era " + palavraSecreta);
+        }
+
+    }, 1500);
+}
+
+// ---- JOGO DA VELHA ----
+
+let tabuleiro = Array(9).fill(null);
+
+let velhaAtiva = true;
+
+let dicaUsada = false;
+
+const linhasVitoria = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+];
+
+function checarVencedor(tab) {
+
+    for (let [a, b, c] of linhasVitoria) {
+
+        if (tab[a] && tab[a] === tab[b] && tab[a] === tab[c]) {
+
+            return {
+                vencedor: tab[a],
+                linha: [a, b, c]
+            };
+        }
+    }
+
+    if (tab.every(c => c !== null)) {
+
+        return { vencedor: "empate" };
+    }
+
+    return null;
+}
+
+function abrirVelha() {
+
+    if (dicaUsada) return;
+
+    if (tentativaAtual === 0) {
+
+        alert("Tente pelo menos uma palavra antes de pedir dica!");
+
+        return;
+    }
+
+    document.getElementById("modal-velha").style.display = "flex";
+
+    iniciarVelha();
+}
+
+function fecharVelha() {
+
+    document.getElementById("modal-velha").style.display = "none";
+}
+
+function iniciarVelha() {
+
+    tabuleiro = Array(9).fill(null);
+
+    velhaAtiva = true;
+
+    const status = document.getElementById("status-velha");
+
+    status.style.color = "#444";
+
+    status.innerText = "Sua vez (X)";
+
+    renderVelha([]);
+}
+
+function renderVelha(linhaVit) {
+
+    const div = document.getElementById("tabuleiro-velha");
+
+    div.innerHTML = "";
+
+    for (let i = 0; i < 9; i++) {
+
+        const casa = document.createElement("div");
+
+        casa.className = "casa-velha";
+
+        if (tabuleiro[i]) {
+
+            casa.classList.add("ocupada");
+
+            casa.classList.add(
+                tabuleiro[i] === "X"
+                    ? "x-mark"
+                    : "o-mark"
+            );
+
+            casa.innerText = tabuleiro[i];
+        }
+
+        if (linhaVit.indexOf(i) !== -1) {
+
+            casa.classList.add("vitoria");
+        }
+
+        casa.onclick = (function(idx) {
+            return function() {
+                jogarCasa(idx);
+            };
+        })(i);
+
+        div.appendChild(casa);
+    }
+}
+
+function jogarCasa(i) {
+
+    if (!velhaAtiva || tabuleiro[i]) return;
+
+    tabuleiro[i] = "X";
+
+    const res = checarVencedor(tabuleiro);
+
+    if (res) {
+
+        finalizarVelha(res);
+
+        return;
+    }
+
+    velhaAtiva = false;
+
+    document.getElementById("status-velha").innerText =
+        "IA jogando...";
+
+    renderVelha([]);
+
+    setTimeout(jogadaIA, 500);
+}
+
+function minimax(tab, jogador) {
+
+    const res = checarVencedor(tab);
+
+    if (res) {
+
+        if (res.vencedor === "O") return { score: 10 };
+
+        if (res.vencedor === "X") return { score: -10 };
+
+        return { score: 0 };
+    }
+
+    const jogadas = [];
+
+    for (let i = 0; i < 9; i++) {
+
+        if (tab[i]) continue;
+
+        tab[i] = jogador;
+
+        const r =
+            minimax(
+                tab,
+                jogador === "O" ? "X" : "O"
+            );
+
+        tab[i] = null;
+
+        jogadas.push({
+            idx: i,
+            score: r.score
+        });
+    }
+
+    if (jogador === "O") {
+
+        return jogadas.reduce((a, b) =>
+            b.score > a.score ? b : a
+        );
+    }
+
+    return jogadas.reduce((a, b) =>
+        b.score < a.score ? b : a
+    );
+}
+
+function jogadaIA() {
+
+    const melhor = minimax(tabuleiro, "O");
+
+    tabuleiro[melhor.idx] = "O";
+
+    const res = checarVencedor(tabuleiro);
+
+    if (res) {
+
+        finalizarVelha(res);
+
+        return;
+    }
+
+    velhaAtiva = true;
+
+    document.getElementById("status-velha").innerText =
+        "Sua vez (X)";
+
+    renderVelha([]);
+}
+
+function finalizarVelha(res) {
+
+    velhaAtiva = false;
+
+    const statusDiv =
+        document.getElementById("status-velha");
+
+    if (res.vencedor === "X") {
+
+        renderVelha(res.linha);
+
+        statusDiv.style.color = "#a2d2ff";
+
+        statusDiv.innerText =
+            "Você venceu! Dica desbloqueada!";
+
+    } else if (res.vencedor === "O") {
+
+        renderVelha(res.linha);
+
+        statusDiv.style.color = "#ffafcc";
+
+        statusDiv.innerText =
+            "A IA venceu! Tente de novo.";
+
+    } else {
+
+        renderVelha([]);
+
+        statusDiv.style.color = "#bde0fe";
+
+        statusDiv.innerText =
+            "Empate! Tente de novo.";
+    }
+}
+
+</script>
+
+</body>
+</html>
